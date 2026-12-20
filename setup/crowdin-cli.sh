@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
 
-# Script to setup environment for crowdin
-# shellcheck disable=SC1010
+# Script to install the Crowdin CLI from Crowdin's apt repository
 
-# Install crowdin-cli
-wget https://artifacts.crowdin.com/repo/deb/crowdin3.deb -O crowdin.deb
-sudo dpkg -i crowdin.deb
+sudo apt update
+sudo apt install -y curl gnupg || exit 1
+curl -fsSL https://artifacts.crowdin.com/repo/GPG-KEY-crowdin | sudo gpg --dearmor --yes -o /usr/share/keyrings/crowdin.gpg || exit 1
+echo "deb [signed-by=/usr/share/keyrings/crowdin.gpg] https://artifacts.crowdin.com/repo/deb/ /" | sudo tee /etc/apt/sources.list.d/crowdin.list > /dev/null
+sudo apt update
+sudo apt install -y crowdin || exit 1
 echo "crowdin-cli installed"
 echo ""
 

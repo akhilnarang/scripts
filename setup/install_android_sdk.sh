@@ -3,25 +3,29 @@
 # Copyright (C) Harsh Shandilya <me@msfjarvis.dev>
 # SPDX-License-Identifier: GPL-3.0-only
 
-trap 'rm -rf /tmp/tools.zip 2>/dev/null' INT TERM EXIT
+# Installs the Android SDK command-line tools and the packages listed in
+# android-sdk-minimal.txt into ~/Android/Sdk. Needs Java 17 or newer.
 
 CUR_DIR="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
-CUR_DIR="${CUR_DIR/setup/}"
-SDK_TOOLS=commandlinetools-linux-7583922_latest.zip
+SDK_TOOLS=commandlinetools-linux-17093898_latest.zip
+SDK_DIR="${HOME:?}/Android/Sdk"
 
-function setup_android_sdk() {
-    echo "Installing Android SDK"
-    SDK_DIR="${HOME:?}/Android/Sdk"
-    mkdir -p "${SDK_DIR}"
-    if [ ! -f "${SDK_TOOLS}" ]; then
-        wget https://dl.google.com/android/repository/"${SDK_TOOLS}" -O /tmp/tools.zip
-    fi
-    unzip -qo /tmp/tools.zip -d "${SDK_DIR}"
-    while read -r package; do
-        yes | "${SDK_DIR}"/cmdline-tools/bin/sdkmanager --sdk_root="${SDK_DIR}" "${package:?}"
-    done < "${CUR_DIR}"/setup/android-sdk-minimal.txt
-    rm /tmp/tools.zip
-    cd - || exit
+command -v java > /dev/null || {
+    echo "Install a JDK (17 or newer) first, e.g. openjdk-21-jdk-headless"
+    exit 1
 }
 
-setup_android_sdk
+TMP_DIR="$(mktemp -d)" || exit 1
+trap 'rm -rf "${TMP_DIR}"' EXIT
+
+echo "Installing Android SDK into ${SDK_DIR}"
+mkdir -p "${SDK_DIR}"
+wget -q https://dl.google.com/android/repository/"${SDK_TOOLS}" -O "${TMP_DIR}"/tools.zip || exit 1
+unzip -q "${TMP_DIR}"/tools.zip -d "${TMP_DIR}" || exit 1
+
+# The downloaded sdkmanager installs cmdline-tools;latest (from the package list)
+# into the SDK, which is the copy to use from then on.
+SDKMANAGER=("${TMP_DIR}"/cmdline-tools/bin/sdkmanager --sdk_root="${SDK_DIR}")
+"${SDKMANAGER[@]}" --package_file="${CUR_DIR}"/android-sdk-minimal.txt || exit 1
+
+echo "Done. sdkmanager is at ${SDK_DIR}/cmdline-tools/latest/bin/sdkmanager"
