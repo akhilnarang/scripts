@@ -5,10 +5,6 @@
 
 # Script with some aliases and exports
 
-if [[ "$(command -v hub)" ]]; then
-    alias git='hub'
-fi
-
 # Miscellaneous aliases
 alias setperf='echo "performance" | sudo tee /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor'
 alias setsave='echo "powersave" | sudo tee /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor'

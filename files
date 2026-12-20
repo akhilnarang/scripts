@@ -6,17 +6,14 @@ gitlab/list-repos.sh
 misc/ssh-copy-id-github.sh
 personal-setup/arch-setup.sh
 personal-setup/deb-setup.sh
-personal-setup/hub-zsh-autocomplete
 random-html/generate-index.sh
 setup/acpi_call.sh
 setup/android_build_env.sh
 setup/arch-manjaro.sh
 setup/ccache.sh
 setup/create_user.sh
-setup/crowdin-cli.sh
 setup/fedora.sh
 setup/git.sh
-setup/hub.sh
 setup/install_android_sdk.sh
 setup/make.sh
 setup/opensuse.sh

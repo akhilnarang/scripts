@@ -53,7 +53,7 @@ function make_wrapper() {
 }
 
 if [[ ! -d ${ANYKERNEL} ]]; then
-    hub clone AnyKernel3 -b "${DEVICE}" "${ANYKERNEL}" || exit 1
+    gh repo clone AnyKernel3 "${ANYKERNEL}" -- -b "${DEVICE}" || exit 1
 fi
 
 if [[ -z ${NAME} ]]; then
