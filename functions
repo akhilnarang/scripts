@@ -198,18 +198,6 @@ function sendTG() {
     echo
 }
 
-# Sends a message to my beryllium kernel chat
-function sendKernelBeryllium() {
-    sendTG kernelberyllium "${@}"
-}
-
-# Sends a message to AOSiP Testers group
-function sendAOSiP() {
-    if [[ ${QUIET:-no} == "no" ]]; then
-        sendTG aosip "${@}"
-    fi
-}
-
 # Sends me a message on telegram
 function tgm() {
     sendTG me "${@}"

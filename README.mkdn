@@ -20,8 +20,6 @@ Enjoy!
 
 ### Brief explanation of stuff in here
 
-aosip-> some scripts I use for AOSiP.
-
 gerrit -> useful for setting up gerrit and stuff.
 
 github -> some actions on github.
@@ -32,10 +30,6 @@ misc -> stuff.
 
 personal-setup -> scripts to setup git credentials and functions after fresh installation.
 
-push -> scripts to push multiple repos at once if you don't wanna do it manually.
-
 random-html -> generates an index.html with a table with the list of files in current directory.
-
-rr -> some scripts for ResurrectionRemix.
 
 setup -> setup Android Build Environment / Android SDK.
