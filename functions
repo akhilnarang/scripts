@@ -187,7 +187,10 @@ function sendTG() {
         fi
     fi
 
-    response="$(curl -s "https://api.telegram.org/bot${BOT_API_KEY}/sendMessage" --data "text=${msg}&chat_id=${CHAT_ID}&parse_mode=${parse_mode}")"
+    response="$(curl -s "https://api.telegram.org/bot${BOT_API_KEY}/sendMessage" \
+        --data-urlencode "text=${msg}" \
+        --data "chat_id=${CHAT_ID}" \
+        --data "parse_mode=${parse_mode}")"
     if [[ "${response}" != *'"ok":true'* ]]; then
         echo "${response}"
         return 1
@@ -214,17 +217,12 @@ function tgm() {
 
 # Download a file given the Google Drive URL
 function gdrivedl() {
-    local CONFIRM FILE_ID URL
-    URL="${1}"
-    shift
-    if [[ ${URL:?} =~ folders ]]; then
-        FILE_ID="$(echo "${URL}" | sed -r -e 's/https.*folders\/(.*)/\1/' -e 's/(.*)\?usp=sharing/\1/')"
-    else
-        FILE_ID="$(echo "${URL:?}" | sed -r -e 's/(.*)&export.*/\1/' -e 's/https.*id=(.*)/\1/' -e 's/https.*\/d\/(.*)\/view/\1/')"
-    fi
-    CONFIRM=$(wget --quiet --save-cookies /tmp/cookies.txt --keep-session-cookies --no-check-certificate "https://docs.google.com/uc?export=download&id=$FILE_ID" -O- | sed -rn 's/.*confirm=([0-9A-Za-z_]+).*/\1\n/p')
-    wget --content-disposition --load-cookies /tmp/cookies.txt "https://docs.google.com/uc?export=download&confirm=$CONFIRM&id=$FILE_ID"
-    rm -rf /tmp/cookies.txt
+    local FILE_ID
+    # Accepts .../file/d/<id>/view?..., ...?id=<id>&... and bare IDs.
+    FILE_ID="$(sed -E -e 's#.*/d/([^/?&]+).*#\1#' -e 's#.*[?&]id=([^&]+).*#\1#' <<< "${1:?}")"
+    # Google serves files from drive.usercontent.google.com; confirm=t skips the
+    # "can't scan this file for viruses" page shown for large files.
+    wget --content-disposition "https://drive.usercontent.google.com/download?id=${FILE_ID}&export=download&confirm=t"
 }
 
 # Upload to GDrive
@@ -268,5 +266,6 @@ function katbin() {
     else
         content="$1"
     fi
-    curl -sL 'https://katb.in/api/paste' --json '{"paste":{"content":"'"$content"'"}}' | jq -r '"https://katb.in/\(.id)"'
+    jq -n --arg content "$content" '{paste: {content: $content}}' |
+        curl -sL 'https://katb.in/api/paste' --json @- | jq -r '"https://katb.in/\(.id)"'
 }

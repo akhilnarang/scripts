@@ -11,7 +11,7 @@ if GITHUB_OAUTH_TOKEN is None:
         "Enter your Github API token or try without one, which may result in you getting rate-limited soon: "
     )
 
-headers = {"Authorization": "token " + GITHUB_OAUTH_TOKEN}
+headers = {"Authorization": "token " + GITHUB_OAUTH_TOKEN} if GITHUB_OAUTH_TOKEN else {}
 
 org = input("Enter organization name: ")
 

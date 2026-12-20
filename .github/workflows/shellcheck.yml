@@ -5,7 +5,6 @@ jobs:
     name: ShellCheck
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
     - name: Run shellcheck.
-      run: |
-        while read -r script; do shellcheck --exclude=SC1090,SC1091 $script; done < files
+      run: shellcheck --exclude=SC1090,SC1091 $(cat files)

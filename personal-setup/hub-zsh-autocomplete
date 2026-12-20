@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
+# shellcheck disable=SC2016 # these lines are for zsh to expand, from ~/.zshrc
 mkdir -pv ~/.zsh/completions
-curl -L https://github.com/github/hub/raw/master/etc/hub.zsh_completion -o ~/.zsh/completions/_hub
-echo 'fpath=$(~/.zsh/completions $fpath)
+curl -fL https://github.com/github/hub/raw/master/etc/hub.zsh_completion -o ~/.zsh/completions/_hub
+echo 'fpath=(~/.zsh/completions $fpath)
 autoload compinit
 compinit' >> ~/.zshrc

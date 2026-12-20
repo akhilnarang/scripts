@@ -8,5 +8,5 @@ if [ -z "${username}" ]; then
     read -r username
 fi
 sudo useradd "${username}" -m -s /bin/bash
-passwd "${username}"
-chage -d 0 "${username}"
+sudo passwd "${username}"
+sudo chage -d 0 "${username}"

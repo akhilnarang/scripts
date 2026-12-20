@@ -7,20 +7,20 @@ PROJECT_ID = 6775874
 
 headers = {"Authorization": f"Bearer {getenv('GITLAB_TOKEN')}"}
 
-data = {"per_page": 100}
+params = {"per_page": 100}
 
 repos = []
 
 response = get(
     f"https://gitlab.com/api/v4/groups/{PROJECT_ID}/projects",
-    data=data,
+    params=params,
     headers=headers,
 )
 while True:
     for repo in response.json():
         repos.append(repo["path"])
     try:
-        response = get(response.links["next"]["url"], data=data, headers=headers)
+        response = get(response.links["next"]["url"], headers=headers)
     except KeyError:
         break
 
