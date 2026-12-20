@@ -6,22 +6,35 @@
 
 # Script to setup an AOSP Build environment on Ubuntu and Linux Mint
 
+set -e
+set -o pipefail
+
 LATEST_MAKE_VERSION="4.3"
 UBUNTU_16_PACKAGES="libesd0-dev"
 UBUNTU_20_PACKAGES="libncurses5 curl python-is-python3"
 DEBIAN_10_PACKAGES="libncurses5"
 DEBIAN_11_PACKAGES="libncurses5"
 PACKAGES=""
+NCURSES_PACKAGES="lib32ncurses5-dev libtinfo5 libncurses5-dev ncurses-dev"
+PYTHON_PACKAGES="python2.7 python-all-dev"
+XML_PACKAGES="libxml2"
+SDL_PACKAGE="libsdl1.2-dev"
 
-sudo apt install software-properties-common -y
 sudo apt update
+sudo apt install software-properties-common -y
 
-# Install lsb-core packages
-sudo apt install lsb-core -y
+# Only lsb_release is needed for distribution detection.
+sudo apt install lsb-release -y
 
 LSB_RELEASE="$(lsb_release -d | cut -d ':' -f 2 | sed -e 's/^[[:space:]]*//')"
 
-if [[ ${LSB_RELEASE} =~ "Mint 18" || ${LSB_RELEASE} =~ "Ubuntu 16" ]]; then
+if [[ ${LSB_RELEASE} =~ "Ubuntu 24" || ${LSB_RELEASE} =~ "Ubuntu 25" || ${LSB_RELEASE} =~ "Ubuntu 26" ]]; then
+    NCURSES_PACKAGES="lib32ncurses-dev libtinfo6 libncurses-dev"
+    PYTHON_PACKAGES="python3 python3-all-dev python-is-python3"
+    # Let APT select the matching runtime library via the development package.
+    XML_PACKAGES="libxml2-dev"
+    SDL_PACKAGE="libsdl1.2-compat-dev"
+elif [[ ${LSB_RELEASE} =~ "Mint 18" || ${LSB_RELEASE} =~ "Ubuntu 16" ]]; then
     PACKAGES="${UBUNTU_16_PACKAGES}"
 elif [[ ${LSB_RELEASE} =~ "Ubuntu 20" || ${LSB_RELEASE} =~ "Ubuntu 21" || ${LSB_RELEASE} =~ "Ubuntu 22" || ${LSB_RELEASE} =~ 'Pop!_OS 2' ]]; then
     PACKAGES="${UBUNTU_20_PACKAGES}"
@@ -36,11 +49,11 @@ sudo DEBIAN_FRONTEND=noninteractive \
     adb autoconf automake axel bc bison build-essential \
     ccache clang cmake curl expat fastboot flex g++ \
     g++-multilib gawk gcc gcc-multilib git git-lfs gnupg gperf \
-    htop imagemagick lib32ncurses5-dev lib32z1-dev libtinfo5 libc6-dev libcap-dev \
-    libexpat1-dev libgmp-dev '^liblz4-.*' '^liblzma.*' libmpc-dev libmpfr-dev libncurses5-dev \
-    libsdl1.2-dev libssl-dev libtool libxml2 libxml2-utils '^lzma.*' lzop \
-    maven ncftp ncurses-dev patch patchelf pkg-config pngcrush \
-    pngquant python2.7 python3-pyelftools python-all-dev re2c schedtool squashfs-tools subversion \
+    htop imagemagick ${NCURSES_PACKAGES} lib32z1-dev libc6-dev libcap-dev \
+    libexpat1-dev libgmp-dev liblz4-dev liblzma-dev libmpc-dev libmpfr-dev \
+    ${SDL_PACKAGE} libssl-dev libtool ${XML_PACKAGES} libxml2-utils lzma lzop \
+    maven ncftp patch patchelf pkg-config pngcrush \
+    pngquant ${PYTHON_PACKAGES} python3-pyelftools re2c schedtool squashfs-tools subversion \
     texinfo unzip w3m xsltproc zip zlib1g-dev lzip \
     libxml-simple-perl libswitch-perl apt-utils rsync \
     ${PACKAGES} -y
@@ -53,13 +66,17 @@ sudo apt update
 sudo apt install -y gh
 
 echo -e "Setting up udev rules for adb!"
-sudo curl --create-dirs -L -o /etc/udev/rules.d/51-android.rules -O -L https://raw.githubusercontent.com/M0Rf30/android-udev-rules/master/51-android.rules
+sudo curl --create-dirs -L -o /etc/udev/rules.d/51-android.rules https://raw.githubusercontent.com/M0Rf30/android-udev-rules/master/51-android.rules
 sudo chmod 644 /etc/udev/rules.d/51-android.rules
 sudo chown root /etc/udev/rules.d/51-android.rules
-sudo systemctl restart udev
+if [[ -d /run/udev ]] && command -v udevadm >/dev/null; then
+    sudo udevadm control --reload-rules
+else
+    echo "udev is not running; skipping rules reload"
+fi
 
 if [[ "$(command -v make)" ]]; then
-    makeversion="$(make -v | head -1 | awk '{print $3}')"
+    makeversion="$(make -v | awk 'NR == 1 {print $3}')"
     if [[ ${makeversion} != "${LATEST_MAKE_VERSION}" ]]; then
         echo "Installing make ${LATEST_MAKE_VERSION} instead of ${makeversion}"
         bash "$(dirname "$0")"/make.sh "${LATEST_MAKE_VERSION}"
