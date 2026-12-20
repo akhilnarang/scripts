@@ -5,13 +5,8 @@
 
 # Script to setup an AOSP build environment on Solus
 
-sudo eopkg it -c system.devel
-sudo eopkg it openjdk-8-devel curl-devel git gnupg gperf libgcc-32bit libxslt-devel lzop ncurses-32bit-devel ncurses-devel readline-32bit-devel rsync schedtool sdl1-devel squashfs-tools unzip wxwidgets-devel zip zlib-32bit-devel lzip
-
-# ADB/Fastboot
-sudo eopkg bi --ignore-safety https://raw.githubusercontent.com/solus-project/3rd-party/master/programming/tools/android-tools/pspec.xml
-sudo eopkg it android-tools*.eopkg
-sudo rm android-tools*.eopkg
+sudo eopkg it -y -c system.devel
+sudo eopkg it -y android-tools openjdk-21-devel curl-devel git gnupg gperf libgcc-32bit libxslt-devel lzop ncurses-32bit-devel ncurses-devel readline-32bit-devel rsync schedtool sdl1-devel squashfs-tools unzip wxwidgets-devel zip zlib-32bit-devel lz4 lzip
 
 # udev rules
 echo "Setting up udev rules for adb!"

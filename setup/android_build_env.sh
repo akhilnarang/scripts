@@ -22,20 +22,27 @@ SDL_PACKAGES=(libsdl1.2-dev)
 COMPRESSION_PACKAGES=('^liblz4-.*' '^liblzma.*' '^lzma.*')
 
 sudo apt update
-sudo apt install software-properties-common -y
 
 # Only lsb_release is needed for distribution detection.
 sudo apt install lsb-release -y
 
 LSB_RELEASE="$(lsb_release -d | cut -d ':' -f 2 | sed -e 's/^[[:space:]]*//')"
 
-# Ubuntu 24.04+ and the distributions based on it (Linux Mint 22, Pop!_OS 24.04, ...)
-# no longer ship the ncurses5 and python2 packages. Detect that from the archive rather
-# than from the distribution name; `apt-cache madison` only lists repository versions,
-# so a libtinfo5 .deb installed by hand does not count.
-if [[ -z "$(apt-cache madison libtinfo5 2>/dev/null)" ]]; then
-    NCURSES_PACKAGES=(lib32ncurses-dev libtinfo6 libncurses-dev)
+# Check the archive rather than the distribution name, so derivatives (Linux Mint,
+# Pop!_OS, ...) and new releases are handled too. `apt-cache madison` only lists
+# repository versions, so a package installed by hand from a .deb does not count.
+available() {
+    [[ -n "$(apt-cache madison "$1" 2>/dev/null)" ]]
+}
+
+# python2 is gone from Debian 12+ and Ubuntu 24.04+.
+if ! available python2.7; then
     PYTHON_PACKAGES=(python3 python3-all-dev python-is-python3)
+fi
+
+# Ubuntu 24.04+ and Debian 13+ no longer ship the ncurses5 packages.
+if ! available libtinfo5; then
+    NCURSES_PACKAGES=(lib32ncurses-dev libtinfo6 libncurses-dev)
     # Let APT select the matching runtime library via the development package.
     XML_PACKAGES=(libxml2-dev)
     SDL_PACKAGES=(libsdl1.2-compat-dev)

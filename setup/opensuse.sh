@@ -2,12 +2,13 @@
 
 # Script to setup an android build environment for openSUSE.
 
-# openSUSE Mirrors (https://github.com/Firstyear/mirrorsorcerer)
-sudo zypper in mirrorsorcerer
-sudo systemctl enable --now mirrorsorcerer
+# openSUSE Mirrors (https://github.com/Firstyear/mirrorsorcerer), not packaged for every release
+if sudo zypper --ignore-unknown install -y mirrorsorcerer && rpm -q mirrorsorcerer >/dev/null 2>&1; then
+    sudo systemctl enable --now mirrorsorcerer
+fi
 
 # Packages
-sudo zypper install \
+sudo zypper install -y \
     android-tools \
     autoconf213 \
     bc \
@@ -25,9 +26,7 @@ sudo zypper install \
     git-lfs \
     glibc-devel \
     ImageMagick \
-    java-11-openjdk \
-    java-1_8_0-openjdk \
-    java-1_8_0-openjdk-devel \
+    java-25-openjdk-devel \
     liblz4-1 \
     libncurses5 \
     libncurses6 \
@@ -39,29 +38,25 @@ sudo zypper install \
     libxslt1 \
     libX11-devel \
     libXrandr2 \
+    lz4 \
     lzip \
     lzop \
     kernel-devel \
     maven \
     make \
-    megatools \
     Mesa-libGL1 \
     Mesa-libGL-devel \
     mokutil \
     nano \
-    neofetch \
-    ncurses5-devel \
     ncurses-devel \
     openssl \
     opi \
     patch \
     perl-Digest-SHA1 \
-    python \
+    python3 \
     python-rpm-generators \
     python3-pyelftools \
     readline-devel \
-    schedtool \
-    screenfetch \
     sha3sum \
     squashfs \
     vim \
@@ -71,8 +66,11 @@ sudo zypper install \
     zip \
     zlib-devel
 
+# Extras that are not packaged for every openSUSE release
+sudo zypper --ignore-unknown install -y megatools neofetch screenfetch
+
 # Devel Basis on OpenSUSE (https://darryldias.me/2020/devel-basis-on-opensuse-sle/)
-sudo zypper install -t pattern devel_basis
+sudo zypper install -y -t pattern devel_basis
 
 # The package libncurses5 is not available, so we need to hack our way by symlinking the required library.
 sudo ln -s /usr/lib/libncurses.so.6 /usr/lib/libncurses.so.5
@@ -89,7 +87,11 @@ echo -e "Setting up udev rules for ADB!"
 sudo curl --create-dirs -L -o /etc/udev/rules.d/51-android.rules -O -L https://raw.githubusercontent.com/M0Rf30/android-udev-rules/master/51-android.rules
 sudo chmod 644 /etc/udev/rules.d/51-android.rules
 sudo chown root /etc/udev/rules.d/51-android.rules
-sudo udevadm control --reload-rules
+if [[ -d /run/udev ]] && command -v udevadm >/dev/null; then
+    sudo udevadm control --reload-rules
+else
+    echo "udev is not running; skipping rules reload"
+fi
 
 # Set default editor
 git config --global core.editor "nano"

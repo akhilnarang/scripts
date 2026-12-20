@@ -3,10 +3,19 @@
 # SPDX-License-Identifier: GPL-3.0-only
 #
 # Script to setup an Android 10+ build
-# environment for Fedora 37 / Rawhide.
+# environment for Fedora 44+ / Rawhide.
+
+# Kernel host tools (extract-cert, sign-file) in older kernels use the OpenSSL
+# ENGINE API. Fedora 45+ ships OpenSSL 4, which dropped it, so use the
+# OpenSSL 3 compat packages there.
+if dnf -q repoquery openssl-devel-engine 2>/dev/null | grep -q .; then
+    OPENSSL_PACKAGES=(openssl-devel openssl-devel-engine)
+else
+    OPENSSL_PACKAGES=(openssl3-devel openssl3-devel-engine)
+fi
 
 # Packages
-sudo dnf install \
+sudo dnf install -y \
     android-tools \
     autoconf213 \
     bison \
@@ -31,7 +40,7 @@ sudo dnf install \
     zlib-devel \
     ncurses-devel.i686 \
     readline-devel.i686 \
-    zlib-devel.i686 \
+    zlib-ng-compat-devel.i686 \
     libX11-devel.i686 \
     mesa-libGL-devel.i686 \
     glibc-devel.i686 \
@@ -39,15 +48,16 @@ sudo dnf install \
     libXrandr.i686 \
     zip \
     perl-Digest-SHA \
-    python2 \
+    python3 \
+    python-unversioned-command \
     python3-pyelftools \
     wget \
     lzop \
-    openssl-devel \
-    openssl-devel-engine \
-    java-1.8.0-openjdk-devel \
+    "${OPENSSL_PACKAGES[@]}" \
+    java-25-openjdk-devel \
     ImageMagick \
     schedtool \
+    lz4 \
     lzip \
     vboot-utils \
     vim \
@@ -68,4 +78,8 @@ echo -e "Setting up udev rules for ADB!"
 sudo curl --create-dirs -L -o /etc/udev/rules.d/51-android.rules -O -L https://raw.githubusercontent.com/M0Rf30/android-udev-rules/master/51-android.rules
 sudo chmod 644 /etc/udev/rules.d/51-android.rules
 sudo chown root /etc/udev/rules.d/51-android.rules
-sudo udevadm control --reload-rules
+if [[ -d /run/udev ]] && command -v udevadm >/dev/null; then
+    sudo udevadm control --reload-rules
+else
+    echo "udev is not running; skipping rules reload"
+fi
