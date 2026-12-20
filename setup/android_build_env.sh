@@ -10,15 +10,16 @@ set -e
 set -o pipefail
 
 LATEST_MAKE_VERSION="4.3"
-UBUNTU_16_PACKAGES="libesd0-dev"
-UBUNTU_20_PACKAGES="libncurses5 curl python-is-python3"
-DEBIAN_10_PACKAGES="libncurses5"
-DEBIAN_11_PACKAGES="libncurses5"
-PACKAGES=""
-NCURSES_PACKAGES="lib32ncurses5-dev libtinfo5 libncurses5-dev ncurses-dev"
-PYTHON_PACKAGES="python2.7 python-all-dev"
-XML_PACKAGES="libxml2"
-SDL_PACKAGE="libsdl1.2-dev"
+UBUNTU_16_PACKAGES=(libesd0-dev)
+UBUNTU_20_PACKAGES=(libncurses5 curl python-is-python3)
+DEBIAN_10_PACKAGES=(libncurses5)
+DEBIAN_11_PACKAGES=(libncurses5)
+PACKAGES=()
+NCURSES_PACKAGES=(lib32ncurses5-dev libtinfo5 libncurses5-dev ncurses-dev)
+PYTHON_PACKAGES=(python2.7 python-all-dev)
+XML_PACKAGES=(libxml2)
+SDL_PACKAGES=(libsdl1.2-dev)
+COMPRESSION_PACKAGES=('^liblz4-.*' '^liblzma.*' '^lzma.*')
 
 sudo apt update
 sudo apt install software-properties-common -y
@@ -28,20 +29,26 @@ sudo apt install lsb-release -y
 
 LSB_RELEASE="$(lsb_release -d | cut -d ':' -f 2 | sed -e 's/^[[:space:]]*//')"
 
-if [[ ${LSB_RELEASE} =~ "Ubuntu 24" || ${LSB_RELEASE} =~ "Ubuntu 25" || ${LSB_RELEASE} =~ "Ubuntu 26" ]]; then
-    NCURSES_PACKAGES="lib32ncurses-dev libtinfo6 libncurses-dev"
-    PYTHON_PACKAGES="python3 python3-all-dev python-is-python3"
+# Ubuntu 24.04+ and the distributions based on it (Linux Mint 22, Pop!_OS 24.04, ...)
+# no longer ship the ncurses5 and python2 packages. Detect that from the archive rather
+# than from the distribution name; `apt-cache madison` only lists repository versions,
+# so a libtinfo5 .deb installed by hand does not count.
+if [[ -z "$(apt-cache madison libtinfo5 2>/dev/null)" ]]; then
+    NCURSES_PACKAGES=(lib32ncurses-dev libtinfo6 libncurses-dev)
+    PYTHON_PACKAGES=(python3 python3-all-dev python-is-python3)
     # Let APT select the matching runtime library via the development package.
-    XML_PACKAGES="libxml2-dev"
-    SDL_PACKAGE="libsdl1.2-compat-dev"
+    XML_PACKAGES=(libxml2-dev)
+    SDL_PACKAGES=(libsdl1.2-compat-dev)
+    # liblz4-tool, which provided the lz4 binary, is gone from Ubuntu 25.04 onwards.
+    COMPRESSION_PACKAGES=(liblz4-dev lz4 liblzma-dev lzma)
 elif [[ ${LSB_RELEASE} =~ "Mint 18" || ${LSB_RELEASE} =~ "Ubuntu 16" ]]; then
-    PACKAGES="${UBUNTU_16_PACKAGES}"
+    PACKAGES=("${UBUNTU_16_PACKAGES[@]}")
 elif [[ ${LSB_RELEASE} =~ "Ubuntu 20" || ${LSB_RELEASE} =~ "Ubuntu 21" || ${LSB_RELEASE} =~ "Ubuntu 22" || ${LSB_RELEASE} =~ 'Pop!_OS 2' ]]; then
-    PACKAGES="${UBUNTU_20_PACKAGES}"
+    PACKAGES=("${UBUNTU_20_PACKAGES[@]}")
 elif [[ ${LSB_RELEASE} =~ "Debian GNU/Linux 10" ]]; then
-    PACKAGES="${DEBIAN_10_PACKAGES}"
+    PACKAGES=("${DEBIAN_10_PACKAGES[@]}")
 elif [[ ${LSB_RELEASE} =~ "Debian GNU/Linux 11" ]]; then
-    PACKAGES="${DEBIAN_11_PACKAGES}"
+    PACKAGES=("${DEBIAN_11_PACKAGES[@]}")
 fi
 
 sudo DEBIAN_FRONTEND=noninteractive \
@@ -49,14 +56,14 @@ sudo DEBIAN_FRONTEND=noninteractive \
     adb autoconf automake axel bc bison build-essential \
     ccache clang cmake curl expat fastboot flex g++ \
     g++-multilib gawk gcc gcc-multilib git git-lfs gnupg gperf \
-    htop imagemagick ${NCURSES_PACKAGES} lib32z1-dev libc6-dev libcap-dev \
-    libexpat1-dev libgmp-dev liblz4-dev liblzma-dev libmpc-dev libmpfr-dev \
-    ${SDL_PACKAGE} libssl-dev libtool ${XML_PACKAGES} libxml2-utils lzma lzop \
+    htop imagemagick "${NCURSES_PACKAGES[@]}" lib32z1-dev libc6-dev libcap-dev \
+    libexpat1-dev libgmp-dev "${COMPRESSION_PACKAGES[@]}" libmpc-dev libmpfr-dev \
+    "${SDL_PACKAGES[@]}" libssl-dev libtool "${XML_PACKAGES[@]}" libxml2-utils lzop \
     maven ncftp patch patchelf pkg-config pngcrush \
-    pngquant ${PYTHON_PACKAGES} python3-pyelftools re2c schedtool squashfs-tools subversion \
+    pngquant "${PYTHON_PACKAGES[@]}" python3-pyelftools re2c schedtool squashfs-tools subversion \
     texinfo unzip w3m xsltproc zip zlib1g-dev lzip \
     libxml-simple-perl libswitch-perl apt-utils rsync \
-    ${PACKAGES} -y
+    "${PACKAGES[@]}" -y
 
 echo -e "Installing GitHub CLI"
 curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg | sudo dd of=/usr/share/keyrings/githubcli-archive-keyring.gpg
@@ -77,9 +84,13 @@ fi
 
 if [[ "$(command -v make)" ]]; then
     makeversion="$(make -v | awk 'NR == 1 {print $3}')"
-    if [[ ${makeversion} != "${LATEST_MAKE_VERSION}" ]]; then
+    # Only build make from source on releases that ship an older one; newer
+    # releases (e.g. Ubuntu 25.10+ with make 4.4) should not be downgraded.
+    if ! printf '%s\n' "${LATEST_MAKE_VERSION}" "${makeversion}" | sort -V -C; then
         echo "Installing make ${LATEST_MAKE_VERSION} instead of ${makeversion}"
         bash "$(dirname "$0")"/make.sh "${LATEST_MAKE_VERSION}"
+    else
+        echo "make ${makeversion} is new enough, skipping make.sh"
     fi
 fi
 
