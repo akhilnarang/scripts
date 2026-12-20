@@ -11,14 +11,14 @@ sudo swupd bundle-add AOSP-dev git
 
 # UDEV
 echo "Setting up ADB UDEV rules..."
-sudo curl --create-dirs -L -o /etc/udev/rules.d/51-android.rules -O -L https://raw.githubusercontent.com/M0Rf30/android-udev-rules/master/51-android.rules
+sudo curl --create-dirs -fL -o /etc/udev/rules.d/51-android.rules https://raw.githubusercontent.com/M0Rf30/android-udev-rules/master/51-android.rules
 sudo chmod 644 /etc/udev/rules.d/51-android.rules
 sudo chown root /etc/udev/rules.d/51-android.rules
 sudo udevadm control --reload-rules
 
 # REPO
 echo "Setting up Repo..."
-sudo curl --create-dirs -L -o /usr/local/bin/repo -O -L https://storage.googleapis.com/git-repo-downloads/repo
+sudo curl --create-dirs -fL -o /usr/local/bin/repo https://storage.googleapis.com/git-repo-downloads/repo
 sudo chmod a+rx /usr/local/bin/repo
 
 echo "You're now ready to start contributing to AOSP!"

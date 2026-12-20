@@ -31,7 +31,7 @@ sudo zypper install -y \
     libncurses5 \
     libncurses6 \
     libpopt0 \
-    libressl-devel \
+    'pkgconfig(openssl)' \
     libstdc++6\
     libX11-6 \
     libxml2-tools \
@@ -64,7 +64,10 @@ sudo zypper install -y \
     wireguard-tools \
     xf86-video-intel \
     zip \
-    zlib-devel
+    'pkgconfig(zlib)' || {
+    echo "Package installation failed" >&2
+    exit 1
+}
 
 # Extras that are not packaged for every openSUSE release
 sudo zypper --ignore-unknown install -y megatools neofetch screenfetch
@@ -80,14 +83,14 @@ sudo ln -s /usr/lib64/libncurses.so.6 /usr/lib64/libtinfo.so.5
 
 # Repo
 echo "Installing Git Repository Tool"
-sudo curl --create-dirs -L -o /usr/local/bin/repo -O -L https://storage.googleapis.com/git-repo-downloads/repo
+sudo curl --create-dirs -fL -o /usr/local/bin/repo https://storage.googleapis.com/git-repo-downloads/repo
 sudo chmod a+rx /usr/local/bin/repo
 
 echo -e "Setting up udev rules for ADB!"
-sudo curl --create-dirs -L -o /etc/udev/rules.d/51-android.rules -O -L https://raw.githubusercontent.com/M0Rf30/android-udev-rules/master/51-android.rules
+sudo curl --create-dirs -fL -o /etc/udev/rules.d/51-android.rules https://raw.githubusercontent.com/M0Rf30/android-udev-rules/master/51-android.rules
 sudo chmod 644 /etc/udev/rules.d/51-android.rules
 sudo chown root /etc/udev/rules.d/51-android.rules
-if [[ -d /run/udev ]] && command -v udevadm >/dev/null; then
+if [[ -S /run/udev/control ]] && command -v udevadm >/dev/null; then
     sudo udevadm control --reload-rules
 else
     echo "udev is not running; skipping rules reload"
