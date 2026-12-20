@@ -12,15 +12,15 @@ echo '[2/4] Syncing repositories and updating system packages'
 sudo pacman -Syyu --noconfirm --needed git git-lfs multilib-devel fontconfig ttf-droid python-pyelftools
 # Install android build prerequisites
 echo '[3/4] Installing Android building prerequisites'
-packages="ncurses5-compat-libs lib32-ncurses5-compat-libs aosp-devel xml2 lineageos-devel"
-if command -v paru 2>&1 >/dev/null 
+packages=(ncurses5-compat-libs lib32-ncurses5-compat-libs aosp-devel xml2 lineageos-devel)
+if command -v paru >/dev/null 2>&1
 then
-    paru -S --noconfirm --needed $packages
-elif command -v yay 2>&1 >/dev/null
+    paru -S --noconfirm --needed "${packages[@]}"
+elif command -v yay >/dev/null 2>&1
 then
-    yay -S --noconfirm --needed $packages
+    yay -S --noconfirm --needed "${packages[@]}"
 else
-    for package in $packages; do
+    for package in "${packages[@]}"; do
         echo "Installing $package"
         git clone https://aur.archlinux.org/"$package"
         cd "$package" || exit

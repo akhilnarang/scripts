@@ -78,7 +78,7 @@ if [[ $* =~ "clean" ]]; then
     make_wrapper clean
 fi
 
-make_wrapper $DEFCONFIG || (echo "Failed to build with ${DEFCONFIG}, exiting!" &&
+make_wrapper "${DEFCONFIG}" || (echo "Failed to build with ${DEFCONFIG}, exiting!" &&
     exit 1)
 
 START=$(date +"%s")
@@ -120,13 +120,13 @@ if [ -f "$FINAL_ZIP" ]; then
         echo -e "Uploading ${ZIPNAME}"
         case $(hostname) in
             "memebox")
-                rsync -av --progress --delete "${ZIP_DIR}"/* ~/mirror/kernel/${DEVICE}/Test/
+                rsync -av --progress --delete "${ZIP_DIR}"/* ~/mirror/kernel/"${DEVICE}"/Test/
                 ;;
             "TheLab")
-                rsync -av --progress --delete "${ZIP_DIR}"/* /var/www/downloads.akhilnarang.me/kernel/${DEVICE}/Test/
+                rsync -av --progress --delete "${ZIP_DIR}"/* /var/www/downloads.akhilnarang.me/kernel/"${DEVICE}"/Test/
                 ;;
             *)
-                rsync -av --progress --delete "${ZIP_DIR}"/* akhil@ssh.packet.resurrectionremix.com:mirror/kernel/${DEVICE}/Test/
+                rsync -av --progress --delete "${ZIP_DIR}"/* akhil@ssh.packet.resurrectionremix.com:mirror/kernel/"${DEVICE}"/Test/
                 ;;
         esac
         mirrorsync

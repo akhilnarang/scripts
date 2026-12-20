@@ -52,7 +52,7 @@ function ssh_copy_id_github() {
 
     key=$(cat "$key_file")
 
-    [ -z "$username" ] && read -rp "GitHub username: " username || username="$username"
+    [ -z "$username" ] && read -rp "GitHub username: " username
     echo "Username: $username"
 
     read -rsp "GitHub password: " password && echo
@@ -77,8 +77,10 @@ function ssh_copy_id_github() {
     }
 
     # Display raw response for unkown 400 messages
-    [ "$(echo "$response" | grep -c 'Status: 4[0-9][0-9]')" -eq 1 ] && echo "$response"
-    exit 1
+    [ "$otp" != "$TRUE" ] && [ "$(echo "$response" | grep -c 'Status: 4[0-9][0-9]')" -eq 1 ] && {
+        echo "$response"
+        exit 1
+    }
 
     if [ "$otp" == "$TRUE" ]; then
         read -rsp "Enter your OTP code (check your $type): " code && echo
