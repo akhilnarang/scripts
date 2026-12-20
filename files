@@ -1,5 +1,4 @@
 aliases
-build-kernel
 functions
 gerrit/change-merge-type.sh
 gitlab/list-repos.sh
