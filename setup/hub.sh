@@ -32,7 +32,7 @@ function install_hub() {
     HUB="$(command -v hub)"
     HUB_ARCH=linux-amd64
     if [ -z "${HUB}" ]; then
-        aria2c "$(get_release_assets github/hub | grep ${HUB_ARCH})" -o hub.tgz || wget "$(get_release_assets github/hub | grep ${HUB_ARCH})" -O hub.tgz
+        wget "$(get_release_assets github/hub | grep ${HUB_ARCH})" -O hub.tgz
         mkdir -p hub
         tar -xf hub.tgz -C hub
         sudo ./hub/*/install --prefix=/usr/local/
@@ -42,7 +42,7 @@ function install_hub() {
         LATEST_VERSION="$(get_latest_release github/hub)"
         if [ "${INSTALLED_VERSION}" != "${LATEST_VERSION}" ]; then
             echo -e "${CL_YLW} Outdated version of hub detected, upgrading${CL_RST}"
-            wget "$(get_release_assets github/hub | grep ${HUB_ARCH})" -O=hub.tgz
+            wget "$(get_release_assets github/hub | grep ${HUB_ARCH})" -O hub.tgz
             mkdir -p hub
             tar -xf hub.tgz -C hub
             sudo ./hub/*/install --prefix=/usr/local/

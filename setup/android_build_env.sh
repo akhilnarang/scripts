@@ -9,7 +9,11 @@
 set -e
 set -o pipefail
 
-LATEST_MAKE_VERSION="4.3"
+# The distribution's make is used when it is at least MIN_MAKE_VERSION (every supported
+# Ubuntu/Debian release ships 4.3 or newer, and AOSP builds with its own prebuilt make);
+# anything older is replaced with LATEST_MAKE_VERSION built from source.
+MIN_MAKE_VERSION="4.3"
+LATEST_MAKE_VERSION="4.4.1"
 UBUNTU_16_PACKAGES=(libesd0-dev)
 UBUNTU_20_PACKAGES=(libncurses5 curl python-is-python3)
 DEBIAN_10_PACKAGES=(libncurses5)
@@ -60,7 +64,7 @@ fi
 
 sudo DEBIAN_FRONTEND=noninteractive \
     apt install \
-    adb autoconf automake axel bc bison build-essential \
+    adb autoconf automake bc bison build-essential \
     ccache clang cmake curl expat fastboot flex g++ \
     g++-multilib gawk gcc gcc-multilib git git-lfs gnupg gperf \
     htop imagemagick "${NCURSES_PACKAGES[@]}" lib32z1-dev libc6-dev libcap-dev \
@@ -91,13 +95,11 @@ fi
 
 if [[ "$(command -v make)" ]]; then
     makeversion="$(make -v | awk 'NR == 1 {print $3}')"
-    # Only build make from source on releases that ship an older one; newer
-    # releases (e.g. Ubuntu 25.10+ with make 4.4) should not be downgraded.
-    if ! printf '%s\n' "${LATEST_MAKE_VERSION}" "${makeversion}" | sort -V -C; then
+    if ! printf '%s\n' "${MIN_MAKE_VERSION}" "${makeversion}" | sort -V -C; then
         echo "Installing make ${LATEST_MAKE_VERSION} instead of ${makeversion}"
         bash "$(dirname "$0")"/make.sh "${LATEST_MAKE_VERSION}"
     else
-        echo "make ${makeversion} is new enough, skipping make.sh"
+        echo "make ${makeversion} is new enough, using it"
     fi
 fi
 

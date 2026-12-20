@@ -107,7 +107,7 @@ else
         FILE_ID="$(echo "${URL:?}" | sed -r 's/.*([0-9a-zA-Z_-]{33}).*/\1/')"
         echo "File ID is ${FILE_ID}"
         CONFIRM=$(wget --quiet --save-cookies /tmp/cookies.txt --keep-session-cookies --no-check-certificate "https://docs.google.com/uc?export=download&id=$FILE_ID" -O- | sed -rn 's/.*confirm=([0-9A-Za-z_]+).*/\1\n/p')
-        aria2c --load-cookies /tmp/cookies.txt "https://docs.google.com/uc?export=download&confirm=$CONFIRM&id=$FILE_ID" || downloadError
+        wget --content-disposition --load-cookies /tmp/cookies.txt "https://docs.google.com/uc?export=download&confirm=$CONFIRM&id=$FILE_ID" || downloadError
         rm /tmp/cookies.txt
     elif [[ $URL =~ mega.nz ]]; then
         megadl "'$URL'" || downloadError
@@ -115,21 +115,11 @@ else
         if [[ $URL =~ ^https://1drv.ms.+$ ]]; then
             URL=${URL/ms/ws}
         fi
-        # Try to download certain URLs with axel first
+        # Known OTA hosts have valid certificates; skip the check for everything else
         if [[ $URL =~ ^.+(ota\.d\.miui\.com|otafsg|h2os|oxygenos\.oneplus\.net|dl.google|android.googleapis|ozip)(.+)?$ ]]; then
-            axel -q -a -n64 "$URL" || {
-                # Try to download with aria, else wget. Clean the directory each time.
-                aria2c -q -s16 -x16 "${URL}" || {
-                    rm -fv ./*
-                    wget "${URL}" || downloadError
-                }
-            }
+            wget "${URL}" || downloadError
         else
-            # Try to download with aria, else wget. Clean the directory each time.
-            aria2c -q -s16 -x16 --check-certificate=false "${URL}" || {
-                rm -fv ./*
-                wget --no-check-certificate "${URL}" || downloadError
-            }
+            wget --no-check-certificate "${URL}" || downloadError
         fi
     fi
     sendTG_edit_wrapper permanent "${MESSAGE_ID}" "${MESSAGE}"$'\n'"<code>Downloaded the file.</code>" > /dev/null
