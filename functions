@@ -77,7 +77,6 @@ function gitalias() {
     git config --global alias.cs 'commit --signoff'
     git config --global alias.ca 'commit --amend'
     git config --global alias.cn 'commit --no-edit'
-    git config --global alias.gerrit 'push gerrit HEAD:refs/for/pie'
     git config --global alias.add-change-id "!EDITOR='sed -i -re s/^pick/e/' sh -c 'git rebase -i \$1 && while test -f .git/rebase-merge/interactive; do git commit --amend --no-edit && git rebase --continue; done' -"
 }
 
@@ -143,17 +142,14 @@ function sendTG() {
     case "${bot}" in
         "ts") BOT_API_KEY="$(cat ~/.tskey)" ;;
         "kronic") BOT_API_KEY="$(cat ~/.kronickey)" ;;
-        "rr") BOT_API_KEY="$(cat ~/.rrkey)" ;;
         *)
-            echo -e "Invalid bot, must be one of ts|kronic|rr!"
+            echo -e "Invalid bot, must be one of ts|kronic!"
             return
             ;;
     esac
 
     case "${chat}" in
         "me") CHAT_ID="92027269" ;;
-        "kernelberyllium") CHAT_ID="-1001297323361" ;;
-        "aosip") CHAT_ID="-1001055786180" ;;
         *) CHAT_ID="${chat}" ;;
     esac
 
@@ -211,34 +207,6 @@ function gdrivedl() {
     # Google serves files from drive.usercontent.google.com; confirm=t skips the
     # "can't scan this file for viruses" page shown for large files.
     wget --content-disposition "https://drive.usercontent.google.com/download?id=${FILE_ID}&export=download&confirm=t"
-}
-
-# Upload to GDrive
-function gdriveul() {
-    local FILE MD5 ZIP_SIZE GDRIVE_UPLOAD_URL GDRIVE_UPLOAD_ID UPLOAD_INFO PARENT
-    FILE="${1}"
-    [ -f "${FILE:?}" ] || {
-        echo "Specified file doesn't exist"
-        return
-    }
-    PARENT="${2}"
-    if [[ -n ${PARENT} ]]; then
-        PARENT="-p ${PARENT}"
-    fi
-    ZIP_SIZE="$(du -h "${FILE}" | awk '{print $1}')"
-    MD5="$(md5sum "${FILE}" | awk '{print $1}')"
-    while [ -z "${GDRIVE_UPLOAD_URL}" ]; do
-        GDRIVE_UPLOAD_URL="$(eval gdrive upload --share "${FILE}" "${PARENT}" | awk '/https/ {print $7}')"
-    done
-    GDRIVE_UPLOAD_ID="$(echo "${GDRIVE_UPLOAD_URL}" | sed -r -e 's/(.*)&export.*/\1/' -e 's/https.*id=(.*)/\1/' -e 's/https.*\/d\/(.*)\/view/\1/')"
-    UPLOAD_INFO="
-File: [$(basename "${FILE}")](${GDRIVE_UPLOAD_URL})
-Size: ${ZIP_SIZE}
-MD5: \`${MD5}\`
-GDrive ID: \`${GDRIVE_UPLOAD_ID}\`
-"
-    tgm "${UPLOAD_INFO}"
-    echo "Get the file with ${GDRIVE_UPLOAD_ID}"
 }
 
 # Paste content to katb.in
